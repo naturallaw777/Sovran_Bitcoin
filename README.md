@@ -1,6 +1,6 @@
 # Sovran_Bitcoin
 
-**An opinionated, Tor-first Bitcoin stack for NixOS.** A standalone flake packaging the Bitcoin/Lightning engine of [Sovran SystemsOS](https://git.sovransystems.com/Sovran_Systems/Sovran_SystemsOS) — “nix-bitcoin, with Sovran defaults.”
+**An opinionated, Tor-first Bitcoin stack for [NixOS](https://github.com/NixOS/nixpkgs).** A standalone flake packaging the Bitcoin/Lightning engine of [Sovran SystemsOS](https://git.sovransystems.com/Sovran_Systems/Sovran_SystemsOS) — “nix-bitcoin, with Sovran defaults.”
 
 - LND only; Tor-proxied traffic and onion services by default.
 - Strict nix-bitcoin systemd hardening; secrets are generated on first activation.
@@ -42,9 +42,9 @@ The default preset enables:
 
 | Component | Default behavior |
 | --- | --- |
-| `bitcoind` | Mainnet, txindex, Tor proxy enforcement, onion P2P and bloom filters |
-| `electrs` | Electrum server (e.g. Sparrow), with onion service |
-| `lnd` | Tor-proxied Lightning node with public P2P onion |
+| [`bitcoind` (Bitcoin Core)](https://github.com/bitcoin/bitcoin) | Mainnet, txindex, Tor proxy enforcement, onion P2P and bloom filters |
+| [`electrs`](https://github.com/romanz/electrs) | Electrum server (e.g. Sparrow), with onion service |
+| [`lnd`](https://github.com/lightningnetwork/lnd) | Tor-proxied Lightning node with public P2P onion |
 | `lndconnect` | Zeus-ready QR/URI over the LND REST onion |
 | `lndconnect-grpc` | BitBanana-ready QR/URI over a separate gRPC onion |
 | Secrets | Generated on activation in `/etc/nix-bitcoin-secrets` |
@@ -60,8 +60,8 @@ Use **direct LND access** for full node/channel management, **NWC** for a separa
 
 | App | Command | Connection |
 | --- | --- | --- |
-| Zeus | `lndconnect` | REST over the `lnd-rest` onion (default port 8080) |
-| BitBanana | `lndconnect-grpc` | gRPC over the `lnd-grpc` onion (default port 10009) |
+| [Zeus](https://github.com/ZeusLN/zeus) | `lndconnect` | REST over the `lnd-rest` onion (default port 8080) |
+| [BitBanana](https://github.com/michaelWuensch/BitBanana) | `lndconnect-grpc` | gRPC over the `lnd-grpc` onion (default port 10009) |
 
 Run the command on the node to show a QR; add `--url` to print the `lndconnect://` URI instead:
 
@@ -84,7 +84,7 @@ services.lnd.lndconnect = {
 
 ### NWC wallets
 
-Enable `nwc` (also enabled by `lnurl`) to run a self-hosted Alby Hub with no web UI. Wallets can be created from the CLI or declared in configuration:
+Enable `nwc` (also enabled by `lnurl`) to run the self-hosted [Sovran NWC](packages/sovran-nwc) daemon with no web UI. Wallets can be created from the CLI or declared in configuration:
 
 ```nix
 sovran-bitcoin.features.nwc = true;
@@ -112,15 +112,15 @@ sovran-bitcoin.features = {
   rtl = true;          # Ride The Lightning UI at 127.0.0.1:3050/rtl
   btcpayserver = true; # BTCPay + NBXplorer (Postgres), using LND
   mempool = true;      # Mempool explorer (MariaDB), UI at 127.0.0.1:60845
-  nwc = true;          # Alby Hub/NWC; manage with nwc-wallet, no web UI
+  nwc = true;          # Sovran NWC; manage with nwc-wallet, no web UI
   lnurl = true;        # Lightning Addresses via NWC + LNURL
 };
 services.sovran-lnurl.domain = "pay.example.com"; # required for lnurl
 ```
 
-Dependencies are automatic: BTCPay enables NBXplorer, Postgres and a least-privilege LND macaroon; LNURL enables NWC; Mempool enables Electrs and txindex. Features get onion services. The bitcoind wallet is disabled by default and re-enabled automatically for BTCPay/NBXplorer.
+Dependencies are automatic: [BTCPay Server](https://github.com/btcpayserver/btcpayserver) enables [NBXplorer](https://github.com/dgarage/NBXplorer), Postgres and a least-privilege LND macaroon; LNURL enables NWC; [Mempool](https://github.com/mempool/mempool) enables Electrs and txindex. Features get onion services. The bitcoind wallet is disabled by default and re-enabled automatically for BTCPay/NBXplorer.
 
-RTL needs Node.js 22.23.4 or newer in the 22.x series, which the locked nixpkgs provides; if you pair the overlay with another nixpkgs, make sure it is new enough. RTL's block explorer is no longer editable in the UI — set `systemd.services.rtl.environment.BLOCK_EXPLORER_URL` to a trusted endpoint consistent with your Tor policy.
+[Ride The Lightning (RTL)](https://github.com/Ride-The-Lightning/RTL) needs Node.js 22.23.4 or newer in the 22.x series, which the locked nixpkgs provides; if you pair the overlay with another nixpkgs, make sure it is new enough. RTL's block explorer is no longer editable in the UI — set `systemd.services.rtl.environment.BLOCK_EXPLORER_URL` to a trusted endpoint consistent with your Tor policy.
 
 ## Networking and customization
 
@@ -156,8 +156,8 @@ At activation, the one-shot `setup-secrets` service writes generated secrets to 
 | Output | Contents |
 | --- | --- |
 | `nixosModules.default` (`.sovran-bitcoin`) | All modules and `sovran-bitcoin.*` options; applies the package overlay automatically. |
-| `overlays.default` (`.sovran-bitcoin`) | Adds `pkgs.sovran-bitcoin.*` packages: RTL, Mempool, Alby Hub and NWC. |
-| `packages.<system>.*` | `rtl`, `mempool-backend`, `mempool-frontend`, `albyhub`, `nwc`. |
+| `overlays.default` (`.sovran-bitcoin`) | Adds `pkgs.sovran-bitcoin.*` packages: RTL, Mempool and Sovran NWC. |
+| `packages.<system>.*` | `rtl`, `mempool-backend`, `mempool-frontend`, `nwc`, and `albyhub` (a backwards-compatible alias for `nwc`). |
 
 Use `overlays.default` on its own if you want the packages without the NixOS module.
 
