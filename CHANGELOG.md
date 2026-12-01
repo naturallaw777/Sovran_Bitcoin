@@ -6,6 +6,91 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-01
+
+### Changed
+
+- Updated the vendored Ride The Lightning (`rtl`) package from `0.15.17` to
+  `0.15.18` (upstream release `v0.15.18` / `0.15.18-beta`, 2026-11-30),
+  refreshing the source and production `node_modules` hashes and aligning the
+  evaluation-time Node.js 22 floor with upstream (`nodejs_22 >= 22.23.5`,
+  already provided by the locked `nixpkgs`):
+  - Adds LND invoice cancellation from the UI (`Actions` menu and invoice
+    dialog), displays routing/forwarding/rebalance fees in sats instead of
+    msats, sends a 2,500-address recovery window on LND seed restore, fixes
+    daylight-saving monthly report booking, and enables 2FA setup over plain
+    HTTP (including Tor `.onion` addresses).
+  - Binds session tokens to their session (invalidated on logout, inactivity,
+    or password change; max 1-day lifetime), authenticates WebSockets on the
+    first message instead of subprotocols with automatic reconnect backoff, and
+    strips authentication headers and channel backup payloads from logs.
+    Extended `tests/rtl.nix` to assert token invalidation after logout.
+- Refreshed the locked `nixpkgs` `nixos-unstable` revision from `2786a2a`
+  (2026-11-21) to `e713fda` (2026-11-29), updating Nixpkgs-provided stack and
+  system components:
+  - `nbxplorer`: `2.6.17` → `2.6.23` (fixes Bitcoin Core v30+ `GetUnused` on
+    wallets with legacy RPC imports, PostgreSQL startup retries, and an indexer
+    handshake hang after an exception, and refreshes .NET / NBitcoin
+    dependencies).
+  - `nginx` (used by `mempool-frontend`): `1.30.7` → `1.30.8` (fixes
+    `CVE-2026-132779`, excessive CPU usage when using `ssl_early_data`; NixOS
+    `services.nginx` logrotate also hardens its `USR1` signal check).
+  - `systemd`: `262` → `262.2`.
+  - Unchanged stack & runtime versions: `bitcoin` `32.1`, `lnd` `0.21.8-beta`,
+    `lndinit` `0.1.38-beta`, `lndconnect` `0.2.1`, `electrs` `0.12.1`,
+    `btcpayserver` `2.4.7`, `tor` `0.4.9.17`, `nodejs_22` `22.23.5`,
+    `nodejs_26` `26.13.1`, `python3` `3.14.10`, `openssl` `3.5.9` (vendored
+    `mempool` remains `3.3.2`).
+- Bumped the vendored `sovran-nwc` package from `2.2.2` to `2.2.3`, shipping
+  the audit-log rotation policy (`sovran-nwc-audit.logrotate`); `GET /api/info`
+  now reports `sovran-nwc-2.2.3`.
+- Removed the temporary `electrs` `pkg-config` / `zstd` build-input override in
+  `flake.nix` now that `NixOS/nixpkgs#585046` has reached `nixos-unstable`.
+
+### Security
+
+- Ride The Lightning `0.15.18` invalidates bearer session tokens when their
+  backing session ends (logout, inactivity timeout, or password change), caps
+  session lifetime to one day, requires matching session cookies alongside
+  tokens, authenticates WebSockets via first message rather than URL/subprotocol
+  headers, masks authentication headers in debug logs, and refuses weak
+  placeholder passwords (`password`, `changeme`, `moneyprintergobrrr`) until
+  changed.
+- Configured automatic weekly `logrotate` rotation for the Sovran NWC audit log
+  (`/var/log/sovran-nwc-audit.log`, 12-week retention, compressed, truncated
+  in-place so open file descriptors under `ProtectSystem=strict` stay valid)
+  whenever `services.albyhub.enable = true`.
+- Removed three unused DoS- and probing-risk RPC methods (`scantxoutset`,
+  `verifytxoutproof`, `getblockfrompeer`) from the public `bitcoind` RPC
+  whitelist (`modules/bitcoind-rpc-public-whitelist.nix`), and updated
+  `tests/bitcoin-btcpay-hardening.nix` accordingly.
+
+### Documentation
+
+- Revised `SECURITY.md` for clarity, consistency, and automatic audit-log
+  rotation details.
+- Enhanced `README.md` with upstream project links, the updated RTL Node.js
+  `22.23.5` floor, and clearer descriptions of Sovran NWC and the flake's
+  package/overlay outputs.
+
+### Upgrade notes
+
+- Refresh the flake input on the host and rebuild:
+
+  ```bash
+  nix flake update sovran-bitcoin
+  sudo nixos-rebuild switch --flake .#myhost
+  ```
+
+- **RTL `0.15.18`:** Reload any open RTL browser tabs after upgrading so they
+  pick up the new first-message WebSocket authentication and `POST` node
+  selection. Note that 2FA setup now works over plain HTTP (including Tor
+  `.onion` hidden services). If you import `overlays.default` against your own
+  host `nixpkgs`, ensure it provides `nodejs_22 >= 22.23.5`.
+- No configuration migration is required. Nodes with NWC (`services.albyhub`)
+  enabled automatically gain `/etc/logrotate.d/sovran-nwc-audit` and weekly
+  log rotation on switch.
+
 ## [1.2.1] - 2026-11-21
 
 ### Changed
@@ -541,7 +626,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 - Initial tagged release.
 
-[Unreleased]: https://github.com/naturallaw777/Sovran_Bitcoin/compare/1.2.1...HEAD
+[Unreleased]: https://github.com/naturallaw777/Sovran_Bitcoin/compare/1.2.2...HEAD
+[1.2.2]: https://github.com/naturallaw777/Sovran_Bitcoin/compare/1.2.1...1.2.2
 [1.2.1]: https://github.com/naturallaw777/Sovran_Bitcoin/compare/1.2.0...1.2.1
 [1.2.0]: https://github.com/naturallaw777/Sovran_Bitcoin/compare/1.1.3...1.2.0
 [1.1.3]: https://github.com/naturallaw777/Sovran_Bitcoin/compare/1.1.2...1.1.3

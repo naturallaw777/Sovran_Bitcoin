@@ -9,20 +9,21 @@
 , makeWrapper
 }:
 let
-  # RTL 0.15.15+ requires the October 2026 Node.js security fixes. A host
-  # consuming the overlay may use a different nixpkgs than this flake's pin.
+  # RTL 0.15.18+ requires Node.js >= 22.23.5 in the 22.x series (November 2026
+  # security releases). A host consuming the overlay may use a different
+  # nixpkgs than this flake's pin.
   supportedNode = node:
-    lib.versions.major node.version == "22" && lib.versionAtLeast node.version "22.23.4";
+    lib.versions.major node.version == "22" && lib.versionAtLeast node.version "22.23.5";
 in
 assert lib.assertMsg (supportedNode nodejs_22 && supportedNode nodejs-slim_22)
-  "RTL requires Node.js 22.23.4 or newer in the 22.x series; update nixpkgs.";
+  "RTL requires Node.js 22.23.5 or newer in the 22.x series; update nixpkgs.";
 let self = stdenvNoCC.mkDerivation {
   pname = "rtl";
-  version = "0.15.17";
+  version = "0.15.18";
 
   src = fetchurl {
     url = "https://github.com/Ride-The-Lightning/RTL/archive/refs/tags/v${self.version}.tar.gz";
-    hash = "sha256-BOC+9PnfW1uJZpH+3+1c7W2aRk7tjbHWSnURy6eFelY=";
+    hash = "sha256-dHW4NlZvOECM8a7+dghZgw078HsNOmZfW8kf4Fv8LXU=";
   };
 
   passthru = {
@@ -34,7 +35,7 @@ let self = stdenvNoCC.mkDerivation {
       # TODO-EXTERNAL: Remove `npmFlags` when no longer required
       # See: https://github.com/Ride-The-Lightning/RTL/issues/1182
       npmFlags = "--legacy-peer-deps";
-      hash = "sha256-nwdcGBUGxrWlEORJojkSN+8uLrLEeW8G80VQY0Igx1c=";
+      hash = "sha256-l5SOTCVpf7Wdk5ieBgr2dokMCxUTCq7TFr2ndP50xjE=";
     };
   };
 

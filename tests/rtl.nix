@@ -38,7 +38,7 @@ let
   node = builtins.head json.nodes;
   rtlPackage = cfg.services.rtl.package;
   # Simulate an older nixpkgs without building or downloading an old Node.
-  fakeOldVersion = _: { version = "22.23.3"; __intentionallyOverridingVersion = true; };
+  fakeOldVersion = _: { version = "22.23.4"; __intentionallyOverridingVersion = true; };
   oldBuildNode = rtlPackage.nodejs.overrideAttrs fakeOldVersion;
   oldRuntimeNode = rtlPackage.nodejsRuntime.overrideAttrs fakeOldVersion;
   configTemplate = pkgs.writeText "rtl-test-config.json" (builtins.toJSON json);
@@ -69,10 +69,10 @@ assert lib.assertMsg (node.authentication.macaroonPath == "/var/lib/rtl/macaroon
   "macaroonPath must be the copied-macaroon directory";
 assert lib.assertMsg (!(node.authentication ? boltzMacaroonPath) && !(node.settings ? boltzServerUrl))
   "RTL v0.15.13 removed Boltz settings";
-assert lib.assertMsg (lib.versionAtLeast rtlPackage.version "0.15.17")
-  "the default RTL package must include the 0.15.17 login and logout fixes";
-assert lib.assertMsg (lib.versionAtLeast rtlPackage.nodejsRuntime.version "22.23.4")
-  "RTL must use a Node.js runtime with the October 2026 security fixes";
+assert lib.assertMsg (lib.versionAtLeast rtlPackage.version "0.15.18")
+  "the default RTL package must include the 0.15.18 session, websocket and LND fixes";
+assert lib.assertMsg (lib.versionAtLeast rtlPackage.nodejsRuntime.version "22.23.5")
+  "RTL must use a Node.js runtime meeting the 0.15.18 floor (22.23.5+)";
 assert lib.assertMsg (!(builtins.tryEval (rtlPackage.override { nodejs_22 = oldBuildNode; })).success)
   "RTL must reject an outdated Node.js build toolchain";
 assert lib.assertMsg (!(builtins.tryEval (rtlPackage.override { nodejs-slim_22 = oldRuntimeNode; })).success)
@@ -147,17 +147,21 @@ pkgs.runCommand "sovran-bitcoin-rtl" {
     -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $csrf" \
     --data "$login" "$base/rtl/api/authenticate" > "$state/login.json"
   jq -e '(.token | type) == "string" and (.token | length) > 0' "$state/login.json" > /dev/null
+  token=$(jq -r '.token' "$state/login.json")
   curl -fsS -b "$state/cookies" -c "$state/logout.cookies" \
     -D "$state/logout.headers" -H 'Content-Type: application/json' \
     -H "X-XSRF-TOKEN: $csrf" --data '{}' "$base/rtl/api/authenticate/logout" \
     | jq -e '.loggedout == true' > /dev/null
 
-  # Logout must delete all three cookies at the same path used to set them.
+  # Logout must delete all three cookies at the same path used to set them,
+  # and in 0.15.18+ must also invalidate the session token on the server.
   tr -d '\r' < "$state/logout.headers" > "$state/logout.clean"
   for cookie in 'connect[.]sid' '_csrf' 'XSRF-TOKEN'; do
     grep -Eiq "^Set-Cookie: $cookie=; Path=/rtl;.*Expires=Thu, 01 Jan 1970" "$state/logout.clean"
   done
   test -z "$(awk '$6 == "connect.sid" || $6 == "_csrf" || $6 == "XSRF-TOKEN" { print $6 }' "$state/logout.cookies")"
+  code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" "$base/rtl/api/lnd/getinfo")
+  test "$code" = 401
 
   echo ok > "$out"
 ''

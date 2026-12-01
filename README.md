@@ -120,7 +120,7 @@ services.sovran-lnurl.domain = "pay.example.com"; # required for lnurl
 
 Dependencies are automatic: [BTCPay Server](https://github.com/btcpayserver/btcpayserver) enables [NBXplorer](https://github.com/dgarage/NBXplorer), Postgres and a least-privilege LND macaroon; LNURL enables NWC; [Mempool](https://github.com/mempool/mempool) enables Electrs and txindex. Features get onion services. The bitcoind wallet is disabled by default and re-enabled automatically for BTCPay/NBXplorer.
 
-[Ride The Lightning (RTL)](https://github.com/Ride-The-Lightning/RTL) needs Node.js 22.23.4 or newer in the 22.x series, which the locked nixpkgs provides; if you pair the overlay with another nixpkgs, make sure it is new enough. RTL's block explorer is no longer editable in the UI — set `systemd.services.rtl.environment.BLOCK_EXPLORER_URL` to a trusted endpoint consistent with your Tor policy.
+[Ride The Lightning (RTL)](https://github.com/Ride-The-Lightning/RTL) needs Node.js 22.23.5 or newer in the 22.x series, which the locked nixpkgs provides; if you pair the overlay with another nixpkgs, make sure it is new enough. RTL's block explorer is no longer editable in the UI — set `systemd.services.rtl.environment.BLOCK_EXPLORER_URL` to a trusted endpoint consistent with your Tor policy.
 
 ## Networking and customization
 

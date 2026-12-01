@@ -2586,7 +2586,7 @@ class SovranNwcDaemon:
                     "running": True,
                     "unlocked": True,
                     "backendType": "LND",
-                    "version": "sovran-nwc-2.2.2",
+                    "version": "sovran-nwc-2.2.3",
                 }
 
             if route == "/api/setup" and method == "POST":
