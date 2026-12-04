@@ -42,7 +42,7 @@ The default preset enables:
 
 | Component | Default behavior |
 | --- | --- |
-| [`bitcoind` (Bitcoin Core)](https://github.com/bitcoin/bitcoin) | Mainnet, txindex, Tor proxy enforcement, onion P2P and bloom filters |
+| [`bitcoind`](https://github.com/bitcoin/bitcoin) | Mainnet, txindex, Tor proxy enforcement, onion P2P and bloom filters |
 | [`electrs`](https://github.com/romanz/electrs) | Electrum server (e.g. Sparrow), with onion service |
 | [`lnd`](https://github.com/lightningnetwork/lnd) | Tor-proxied Lightning node with public P2P onion |
 | `lndconnect` | Zeus-ready QR/URI over the LND REST onion |
